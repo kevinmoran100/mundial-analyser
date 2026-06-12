@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+reports/
+predictions/*.csv
+data/manual_results.csv
+data/external/archive/
+archive.zip
+.claude/launch.json

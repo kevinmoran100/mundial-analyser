@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: mundial-2026
+    runtime: python
+    plan: starter            # 512MB siempre-activo (~7 USD/mes). Ver DEPLOY.md para free.
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 1 --threads 8 --timeout 180 --bind 0.0.0.0:$PORT web.app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.5"
+      - key: DATA_DIR
+        value: /var/data        # disco persistente: aquí viven los resultados ingresados
+      - key: APP_PASSWORD
+        sync: false             # defínela en el dashboard de Render (contraseña del panel)
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mundial 2026 — Panel predictivo</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--card2:#172033;--line:#334155;--txt:#e2e8f0;--mut:#94a3b8;--dim:#64748b;
+        --blue:#378ADD;--green:#16a34a;--red:#dc2626;--amber:#d97706}
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:var(--bg);color:var(--txt);font-size:14px}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px}
+  header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  h1{font-size:22px;margin:0;font-weight:600}
+  .meta{color:var(--mut);font-size:12px}
+  button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.5;cursor:wait}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  .odds{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}
+  .chip b{color:#fff} .chip .v{color:var(--amber);font-weight:700;margin-left:4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+  .gcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .gcard h3{margin:0 0 10px;font-size:15px}
+  table.stand{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px}
+  table.stand th{color:var(--mut);text-align:right;font-weight:500;padding:3px 5px;font-size:11px}
+  table.stand td{padding:3px 5px;border-top:1px solid var(--card2);text-align:right}
+  table.stand td.tn{text-align:left} table.stand tr.q td{color:#fff}
+  table.stand tr.q td.tn::before{content:"●";color:var(--green);margin-right:5px;font-size:9px;vertical-align:middle}
+  .m{border-top:1px solid var(--card2);padding:8px 0}
+  .mrow{display:flex;align-items:center;gap:8px}
+  .tm{flex:1;font-size:13px} .tm.a{text-align:right}
+  .sl{background:var(--card2);border-radius:6px;padding:3px 8px;font-weight:700;font-size:13px;min-width:42px;text-align:center}
+  .sl.real{background:#14532d;color:#bbf7d0}
+  .inp{width:34px;height:28px;text-align:center;background:var(--card2);border:1px solid var(--line);color:#fff;border-radius:6px;font-size:14px}
+  .save{background:var(--green);padding:5px 9px;font-size:12px;border-radius:6px}
+  .clr{background:transparent;border:1px solid var(--line);color:var(--mut);padding:5px 8px;font-size:12px;border-radius:6px}
+  .bars{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:6px;background:var(--card2)}
+  .bars i{display:block;height:6px}
+  .pl{font-size:11px;color:var(--dim);margin-top:3px;display:flex;justify-content:space-between}
+  .det{font-size:11px;color:var(--dim);margin-top:3px}
+  .dirty{color:var(--amber)}
+  .quini{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:16px;flex-wrap:wrap}
+  .quini input[type=range]{width:170px;vertical-align:middle}
+  .quini .rv{font-weight:700;color:var(--amber);min-width:42px;display:inline-block}
+  .quini button{background:var(--amber)}
+  .quini .info{color:var(--mut);font-size:12px}
+  .pick{margin-top:6px;font-size:12px;background:#3b2f0b;color:#fde68a;border-radius:6px;padding:3px 9px;display:inline-block}
+  .pick.surprise{background:#3a0b2f;color:#fbcfe8;font-weight:600}
+  #overlay{position:fixed;inset:0;background:rgba(15,23,42,.85);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:9}
+  .spin{width:36px;height:36px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:s 1s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="overlay"><div class="spin"></div><div id="ovtxt">Recalculando con los resultados reales…</div></div>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🌎 Mundial 2026 — Panel predictivo</h1>
+      <div class="meta" id="meta">Cargando…</div>
+    </div>
+    <div style="flex:1"></div>
+    <button id="rerun" onclick="rerun()">↻ Recalcular predicción</button>
+  </header>
+  <div class="odds" id="odds"></div>
+  <div class="quini">
+    <span>🎲 Modo quiniela — riesgo</span>
+    <input type="range" id="risk" min="0" max="100" value="0" step="5" oninput="document.getElementById('rv').textContent=this.value+'%'">
+    <span class="rv" id="rv">0%</span>
+    <button onclick="genQuiniela()">Generar quiniela</button>
+    <button class="ghost" onclick="clearQuiniela()">Limpiar</button>
+    <span class="info" id="quiniInfo">A 0% = siempre el favorito. Subir el riesgo arriesga batacazos (baja el acierto esperado).</span>
+  </div>
+  <div class="grid" id="groups"></div>
+</div>
+<script>
+const FLAGS={Spain:"🇪🇸",Argentina:"🇦🇷",France:"🇫🇷",England:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",Brazil:"🇧🇷",Portugal:"🇵🇹",Germany:"🇩🇪",Netherlands:"🇳🇱",Belgium:"🇧🇪",Croatia:"🇭🇷",Colombia:"🇨🇴",Uruguay:"🇺🇾",Morocco:"🇲🇦",Japan:"🇯🇵",Mexico:"🇲🇽","United States":"🇺🇸",Canada:"🇨🇦",Ecuador:"🇪🇨",Switzerland:"🇨🇭",Norway:"🇳🇴",Senegal:"🇸🇳",Turkey:"🇹🇷",Iran:"🇮🇷","South Korea":"🇰🇷",Australia:"🇦🇺",Austria:"🇦🇹",Sweden:"🇸🇪",Egypt:"🇪🇬","Ivory Coast":"🇨🇮",Algeria:"🇩🇿",Scotland:"🏴󠁧󠁢󠁳󠁣󠁴󠁿",Paraguay:"🇵🇾",Panama:"🇵🇦",Uzbekistan:"🇺🇿","DR Congo":"🇨🇩",Iraq:"🇮🇶",Jordan:"🇯🇴",Qatar:"🇶🇦","Saudi Arabia":"🇸🇦",Tunisia:"🇹🇳",Ghana:"🇬🇭","Cape Verde":"🇨🇻","Curaçao":"🇨🇼",Haiti:"🇭🇹","South Africa":"🇿🇦","Bosnia and Herzegovina":"🇧🇦","New Zealand":"🇳🇿","Czech Republic":"🇨🇿"};
+const fl=t=>FLAGS[t]||"🏳️";
+let DIRTY=false, STATE=null, QUINIELA={}, RISK=0;
+
+async function load(){
+  STATE=await (await fetch('/api/state')).json();
+  render(STATE);
+}
+function favOf(m){
+  return [['H',m.p_home],['D',m.p_draw],['A',m.p_away]].reduce((a,b)=>b[1]>a[1]?b:a)[0];
+}
+function sampleOutcome(m){
+  const ps=[['H',m.p_home],['D',m.p_draw],['A',m.p_away]];
+  const tot=ps.reduce((s,x)=>s+x[1],0); let u=Math.random()*tot, c=0;
+  for(const [o,p] of ps){c+=p; if(u<c)return o;} return 'H';
+}
+function genQuiniela(){
+  RISK=+document.getElementById('risk').value/100;
+  QUINIELA={}; let risky=0, total=0;
+  for(const g of Object.values(STATE.groups)){
+    for(const m of g.matches){
+      if(m.played) continue;
+      total++;
+      const fav=favOf(m);
+      const outcome=(Math.random()<RISK)?sampleOutcome(m):fav;
+      if(outcome!==fav) risky++;
+      QUINIELA[m.home_team+'__'+m.away_team]={outcome, score:m.score_by_outcome[outcome]};
+    }
+  }
+  document.getElementById('quiniInfo').textContent=
+    RISK>0?`Quiniela al ${Math.round(RISK*100)}% de riesgo · ${risky} batacazos arriesgados de ${total} por jugar`
+          :`Quiniela al 0% · todos los favoritos (${total} partidos)`;
+  render(STATE);
+}
+function clearQuiniela(){QUINIELA={}; RISK=0; document.getElementById('risk').value=0;
+  document.getElementById('rv').textContent='0%';
+  document.getElementById('quiniInfo').textContent='Quiniela limpiada.'; render(STATE);}
+function render(s){
+  document.getElementById('meta').innerHTML=
+    `${s.n_played}/${s.n_total} partidos jugados · actualizado ${s.updated}`+
+    (DIRTY?' · <span class="dirty">cambios sin recalcular</span>':'');
+  // odds
+  const top=s.odds.slice(0,8);
+  document.getElementById('odds').innerHTML=top.map(o=>
+    `<span class="chip">${fl(o.team)} <b>${o.team}</b><span class="v">${(o.champion*100).toFixed(1)}%</span></span>`).join('');
+  // groups
+  const G=document.getElementById('groups');
+  G.innerHTML='';
+  for(const [g,data] of Object.entries(s.groups)){
+    const st=data.standings.map((r,i)=>
+      `<tr class="${i<2?'q':''}"><td class="tn">${fl(r.team)} ${r.team}</td>`+
+      `<td>${r.pj}</td><td>${r.pts}</td><td>${r.dg>0?'+':''}${r.dg}</td><td>${r.gf}</td></tr>`).join('');
+    const ms=data.matches.map(m=>matchHTML(m)).join('');
+    G.insertAdjacentHTML('beforeend',
+      `<div class="gcard"><h3>Grupo ${g}</h3>
+        <table class="stand"><tr><th class="tn" style="text-align:left">Equipo</th><th>PJ</th><th>Pts</th><th>DG</th><th>GF</th></tr>${st}</table>
+        ${ms}</div>`);
+  }
+}
+function matchHTML(m){
+  const tot=m.p_home+m.p_draw+m.p_away||1;
+  const w=p=>Math.round(p/tot*100);
+  const bars=`<div class="bars"><i style="width:${w(m.p_home)}%;background:var(--blue)"></i>`+
+    `<i style="width:${w(m.p_draw)}%;background:var(--dim)"></i>`+
+    `<i style="width:${w(m.p_away)}%;background:var(--red)"></i></div>`;
+  const pl=`<div class="pl"><span>L ${w(m.p_home)}%</span><span>E ${w(m.p_draw)}%</span><span>V ${w(m.p_away)}%</span></div>`;
+  const slClass=m.played?'sl real':'sl';
+  const slTxt=m.played?`${m.actual_home}-${m.actual_away}`:m.scoreline;
+  const hv=m.played?m.actual_home:'';
+  const av=m.played?m.actual_away:'';
+  const det=m.played?`Predijo ~${m.scoreline} (λ ${m.lambda_home}–${m.lambda_away})`
+    :`Esperado λ ${m.lambda_home}–${m.lambda_away} · top: ${m.top.map(t=>t.score+' '+Math.round(t.p*100)+'%').join(', ')}`;
+  const key=`${m.home_team}__${m.away_team}`;
+  let pickHTML='';
+  const q=QUINIELA[key];
+  if(q && !m.played){
+    const lbl=q.outcome==='H'?`Gana ${m.home_team} ${q.score}`
+      :q.outcome==='A'?`Gana ${m.away_team} ${q.score}`:`Empate ${q.score}`;
+    const surprise=q.outcome!==favOf(m);
+    pickHTML=`<div class="pick${surprise?' surprise':''}">🎲 Quiniela: ${lbl}${surprise?' · batacazo':''}</div>`;
+  }
+  return `<div class="m" data-h="${m.home_team}" data-a="${m.away_team}" data-d="${m.date}">
+    <div class="mrow">
+      <span class="tm">${fl(m.home_team)} ${m.home_team}</span>
+      <span class="${slClass}">${slTxt}</span>
+      <span class="tm a">${m.away_team} ${fl(m.away_team)}</span>
+    </div>
+    ${bars}${pl}
+    <div class="det">${det}</div>
+    ${pickHTML}
+    <div class="mrow" style="margin-top:6px;justify-content:flex-end;gap:6px">
+      <input class="inp" id="h_${key}" type="number" min="0" value="${hv}" placeholder="–">
+      <span style="color:var(--dim)">:</span>
+      <input class="inp" id="a_${key}" type="number" min="0" value="${av}" placeholder="–">
+      <button class="save" onclick="save('${m.home_team}','${m.away_team}','${m.date}')">Guardar</button>
+      ${m.played?`<button class="clr" onclick="clr('${m.home_team}','${m.away_team}')">✕</button>`:''}
+    </div>
+  </div>`;
+}
+async function save(h,a,d){
+  const key=`${h}__${a}`;
+  const hs=document.getElementById('h_'+key).value, as=document.getElementById('a_'+key).value;
+  if(hs===''||as===''){alert('Ingresa ambos marcadores');return;}
+  await fetch('/api/result',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({home_team:h,away_team:a,date:d,home_score:+hs,away_score:+as})});
+  DIRTY=true; flagDirty();
+}
+async function clr(h,a){
+  await fetch('/api/result',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({home_team:h,away_team:a,home_score:null,away_score:null})});
+  DIRTY=true; flagDirty();
+}
+function flagDirty(){
+  document.getElementById('rerun').textContent='↻ Recalcular (cambios pendientes)';
+  load();
+}
+async function rerun(){
+  const b=document.getElementById('rerun'); b.disabled=true;
+  document.getElementById('overlay').style.display='flex';
+  const s=await (await fetch('/api/rerun',{method:'POST'})).json();
+  STATE=s; DIRTY=false; QUINIELA={}; render(s);
+  document.getElementById('overlay').style.display='none';
+  b.disabled=false; b.textContent='↻ Recalcular predicción';
+}
+load();
+</script>
+</body>
+</html>
